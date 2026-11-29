@@ -122,6 +122,10 @@
   margin: var(--size-4-2) 0;
   border-color: var(--background-modifier-border);
 }
+.callout[data-callout="answer"] {
+  --callout-color: var(--callout-success);
+  --callout-icon: lucide-check-circle-2;
+}
 
 /* src/ui/obsidian-ui-components/item-views/tab-view.css */
 .sr-tab-view {

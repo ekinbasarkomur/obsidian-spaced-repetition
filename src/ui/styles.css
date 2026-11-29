@@ -163,3 +163,9 @@
     margin: var(--size-4-2) 0;
     border-color: var(--background-modifier-border);
 }
+
+/* Callout cards: the nested answer callout ("> > [!answer]- Cevap") */
+.callout[data-callout="answer"] {
+    --callout-color: var(--callout-success);
+    --callout-icon: lucide-check-circle-2;
+}

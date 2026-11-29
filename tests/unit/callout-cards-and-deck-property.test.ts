@@ -139,6 +139,49 @@ describe("Callout cards: front and back", () => {
         expect(card.back).toEqual("$\\sqrt{2}$");
     });
 
+    test("A nested answer callout is the back; the hint stays on the front", async () => {
+        const text = [
+            "#flashcards",
+            "> [!question]- **1.** Compute:",
+            "> $$z = 1 + i$$",
+            "> > [!hint]- Hint",
+            "> > Use $|z|^2$.",
+            ">",
+            "> > [!answer]- Cevap",
+            "> > $\\sqrt{2}$",
+            "> >",
+            "> > ```python",
+            "> > abs(1+1j)",
+            "> > ```",
+        ].join("\n");
+        const card = (await deckOf(text)).getDeck(new TopicPath(["flashcards"])).newRepItems[0];
+        expect(card.front).toEqual(
+            "**1.** Compute:\n$$z = 1 + i$$\n> [!hint]- Hint\n> Use $|z|^2$.",
+        );
+        expect(card.back).toEqual("$\\sqrt{2}$\n\n```python\nabs(1+1j)\n```");
+    });
+
+    test("Answer callout without a hint, with a schedule as the last line", async () => {
+        const text = [
+            "#flashcards",
+            "> [!question]- Standart hata nedir?",
+            "> > [!answer]- Cevap",
+            "> > $SE = s/\\sqrt{n}$",
+            "> <!--SR:!2023-09-02,4,270-->",
+        ].join("\n");
+        const deck = (await deckOf(text)).getDeck(new TopicPath(["flashcards"]));
+        expect(deck.dueRepItems.length).toEqual(1);
+        expect(deck.dueRepItems[0].front).toEqual("Standart hata nedir?");
+        expect(deck.dueRepItems[0].back).toEqual("$SE = s/\\sqrt{n}$");
+    });
+
+    test("A separator line inside the answer callout is just text", async () => {
+        const text = "#flashcards\n> [!question]- Q\n> > [!answer]- A\n> > ?\n> > yes\n";
+        const card = (await deckOf(text)).getDeck(new TopicPath(["flashcards"])).newRepItems[0];
+        expect(card.front).toEqual("Q");
+        expect(card.back).toEqual("?\nyes");
+    });
+
     test("Schedule is read from inside the callout", async () => {
         const text = "#flashcards\n> [!question]- Q\n> A\n> <!--SR:!2023-09-02,4,270-->\n";
         const deck = (await deckOf(text)).getDeck(new TopicPath(["flashcards"]));

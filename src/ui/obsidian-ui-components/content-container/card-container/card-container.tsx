@@ -351,6 +351,10 @@ export class CardContainer {
         // Show answer text
         if (sessionData.currentQuestion.questionType !== CardType.Cloze) {
             await this.drawCardFrontContent(sessionData, settings);
+            // The hint has done its job on the front; the answer side shows question and answer
+            this.content
+                .querySelectorAll('.callout[data-callout="hint"]')
+                .forEach((hint) => hint.remove());
             const hr: HTMLElement = activeDocument.createElement("hr");
             this.content.appendChild(hr);
         } else {

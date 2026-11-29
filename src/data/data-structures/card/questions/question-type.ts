@@ -94,20 +94,41 @@ class QuestionTypeMultiLineReversed implements IQuestionTypeHandler {
 
 // A callout card, e.g.
 //      > [!question]- Front of the card
-//      > Back of the card
-// If the body contains a line with only the multi line separator ("> ?"),
-// the body lines before it also belong to the front.
+//      > More of the question (front)
+//      > > [!hint]- Hint
+//      > > A hint (front, shown open in the review)
+//      >
+//      > > [!answer]- Answer
+//      > > Back of the card
+// The nested answer callout (CALLOUT_ANSWER_TYPE) is the back; everything above it is the front.
+// Older cards without one: a line with only the multi line separator ("> ?") splits the body,
+// and without that the whole body is the back.
+export const CALLOUT_ANSWER_TYPE = "answer";
+const answerCalloutRegex = new RegExp(`^>\\s*\\[!${CALLOUT_ANSWER_TYPE}\\][+-]?(?:\\s|$)`, "i");
+
 class QuestionTypeCallout implements IQuestionTypeHandler {
     expand(questionText: string, settings: SRSettings): CardFrontBack[] {
         const lines = questionText.split("\n");
         const title = lines[0].replace(/^>\s*\[![^\]]*\][+-]?\s*/, "");
         const body = lines.slice(1).map((line) => line.replace(/^>\s?/, ""));
 
-        const separatorIdx = body.findIndex(
-            (line) => line.trim() === settings.multilineCardSeparator,
-        );
-        const frontLines = separatorIdx >= 0 ? [title, ...body.slice(0, separatorIdx)] : [title];
-        const backLines = separatorIdx >= 0 ? body.slice(separatorIdx + 1) : body;
+        let frontLines: string[], backLines: string[];
+        const answerIdx = body.findIndex((line) => answerCalloutRegex.test(line));
+        if (answerIdx >= 0) {
+            let answerEnd = answerIdx + 1;
+            while (answerEnd < body.length && body[answerEnd].startsWith(">")) answerEnd++;
+            frontLines = [title, ...body.slice(0, answerIdx)];
+            backLines = [
+                ...body.slice(answerIdx + 1, answerEnd).map((line) => line.replace(/^>\s?/, "")),
+                ...body.slice(answerEnd),
+            ];
+        } else {
+            const separatorIdx = body.findIndex(
+                (line) => line.trim() === settings.multilineCardSeparator,
+            );
+            frontLines = separatorIdx >= 0 ? [title, ...body.slice(0, separatorIdx)] : [title];
+            backLines = separatorIdx >= 0 ? body.slice(separatorIdx + 1) : body;
+        }
 
         return [new CardFrontBack(frontLines.join("\n").trim(), backLines.join("\n").trim())];
     }
