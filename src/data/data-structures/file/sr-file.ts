@@ -23,6 +23,7 @@ export interface ISRFile {
     get tfile(): TFile;
     getFrontmatter(): Promise<Map<string, string>>;
     getFrontmatterValue(key: string): string | null;
+    getFrontmatterValues(key: string): string[];
     getAllTagsFromCache(): string[];
     getAllTagsFromText(): TagCache[];
     getTextDirection(): TextDirection;
@@ -115,12 +116,22 @@ export abstract class SRTFile implements ISRFile {
      * @returns {string | null} - The value, or null if the property is missing or empty.
      */
     getFrontmatterValue(key: string): string | null {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const value: any = this.metadataCache.getFileCache(this.file)?.frontmatter?.[key];
-        const v = Array.isArray(value) ? value[0] : value;
-        if (v === undefined || v === null) return null;
-        const str = (v + "").trim();
-        return str.length > 0 ? str : null;
+        return this.getFrontmatterValues(key)[0] ?? null;
+    }
+
+    /**
+     * Gets all values of a frontmatter property from the file cache (a single value or a list).
+     *
+     * @param {string} key - The frontmatter property name.
+     * @returns {string[]} - The non-empty values, in order.
+     */
+    getFrontmatterValues(key: string): string[] {
+        const value: unknown = this.metadataCache.getFileCache(this.file)?.frontmatter?.[key];
+        const list: unknown[] = Array.isArray(value) ? value : [value];
+        return list
+            .filter((v) => v !== undefined && v !== null)
+            .map((v) => String(v).trim())
+            .filter((v) => v.length > 0);
     }
 
     /**

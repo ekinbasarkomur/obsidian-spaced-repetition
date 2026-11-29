@@ -6,6 +6,7 @@ import { Note } from "src/note/note";
 import { NoteFileLoader } from "src/note/note-file-loader";
 import { NoteParser } from "src/note/note-parser";
 import { parse, ParsedQuestionInfo, ParserOptions } from "src/parser";
+import { RepItemState } from "src/scheduling/algorithms/base/repetition-item";
 import { TextDirection } from "src/utils/strings";
 
 import { UnitTestSRFile } from "./helpers/unit-test-file";
@@ -236,6 +237,36 @@ describe("Deck property", () => {
                 deckProperty: "",
             }).hasPath,
         ).toEqual(false);
+    });
+
+    test("A list puts every card into each deck, counted once overall", async () => {
+        const text = `---
+deck:
+  - Quant/Trading/Math & Statistics
+  - Finance/Trading/Technical Indicators
+  - Quant/Trading/Math & Statistics
+---
+> [!question]- Q
+> A
+
+Q2::A2
+`;
+        const deck = await deckOf(text);
+        const quant = deck.getDeck(new TopicPath(["Quant", "Trading", "Math & Statistics"]));
+        const finance = deck.getDeck(new TopicPath(["Finance", "Trading", "Technical Indicators"]));
+        expect(quant.newRepItems.map((c) => c.front)).toEqual(["Q", "Q2"]);
+        expect(finance.newRepItems.map((c) => c.front)).toEqual(["Q", "Q2"]);
+        expect(finance.newRepItems[0]).toBe(quant.newRepItems[0]);
+        expect(deck.getDistinctRepItemCount(RepItemState.NewItem, true)).toEqual(2);
+    });
+
+    test("A single value and a list are read the same way", () => {
+        const single = new UnitTestSRFile("---\ndeck: Math/Algebra\n---\n");
+        const list = new UnitTestSRFile("---\ndeck:\n  - Math/Algebra\n  - Software\n---\n");
+        const paths = (file: UnitTestSRFile) =>
+            TopicPath.getTopicPathsFromDeckProperty(file, DEFAULT_SETTINGS).map((t) => t.path);
+        expect(paths(single)).toEqual([["Math", "Algebra"]]);
+        expect(paths(list)).toEqual([["Math", "Algebra"], ["Software"]]);
     });
 
     test("Works together with callout cards", async () => {

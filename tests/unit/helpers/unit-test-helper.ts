@@ -120,7 +120,7 @@ export function unitTestBasicFrontmatterParserEx(text: string): Map<string, stri
             // Just a value, related to the last key
             const dataMatch: RegExpMatchArray | null = line.match(dataRegex);
             if (keyName && dataMatch) {
-                const value = dataMatch[1].trim();
+                const value = dataMatch[2].trim();
                 if (value) {
                     valueList.push(value);
                 }

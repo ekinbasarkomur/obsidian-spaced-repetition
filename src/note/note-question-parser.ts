@@ -24,8 +24,8 @@ export class NoteQuestionParser {
     settings: SRSettings;
     noteFile: ISRNoteTFile;
     folderTopicPath: TopicPath;
-    // The deck from the note's deck property (empty if the note doesn't have one)
-    deckPropertyTopicPath: TopicPath;
+    // The decks from the note's deck property (empty if the note doesn't have one)
+    deckPropertyTopicPaths: TopicPath[];
     noteText: string;
     frontmatterText: string;
 
@@ -58,7 +58,7 @@ export class NoteQuestionParser {
         onlyKeepQuestionsWithTopicPath: boolean,
     ): Promise<Question[]> {
         this.noteFile = noteFile;
-        this.deckPropertyTopicPath = TopicPath.getTopicPathFromDeckProperty(
+        this.deckPropertyTopicPaths = TopicPath.getTopicPathsFromDeckProperty(
             noteFile,
             this.settings,
         );
@@ -68,7 +68,7 @@ export class NoteQuestionParser {
         const hasTopicPaths: boolean =
             tagCacheList.some((item) => SettingsUtil.isFlashcardTag(this.settings, item)) ||
             folderTopicPath.hasPath ||
-            this.deckPropertyTopicPath.hasPath;
+            this.deckPropertyTopicPaths.length > 0;
         if (hasTopicPaths) {
             // Reading the file is relatively an expensive operation, so we only do this when needed
             const noteText: string = await noteFile.read();
@@ -347,10 +347,10 @@ export class NoteQuestionParser {
         let result: TopicPathList | null;
         const questionTopicPath: TopicPath | undefined =
             question.questionText.topicPathWithWs?.topicPath;
-        if (this.deckPropertyTopicPath?.hasPath) {
+        if (this.deckPropertyTopicPaths?.length > 0) {
             // The deck property applies to every question, unless a question has its own topic tag
             result = new TopicPathList(
-                [questionTopicPath ?? this.deckPropertyTopicPath],
+                questionTopicPath ? [questionTopicPath] : this.deckPropertyTopicPaths,
                 questionTopicPath ? question.parsedQuestionInfo.firstLineNum : null,
             );
         } else if (this.settings.convertFoldersToDecks) {

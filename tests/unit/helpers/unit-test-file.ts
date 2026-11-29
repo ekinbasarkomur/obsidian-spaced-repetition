@@ -9,7 +9,11 @@ import { RepItemScheduleInfoOsr } from "src/scheduling/algorithms/osr/rep-item-s
 import { formatDateYYYYMMDD } from "src/utils/dates";
 import { TextDirection } from "src/utils/strings";
 
-import { unitTestBasicFrontmatterParser, unitTestGetAllTagsFromTextEx } from "./unit-test-helper";
+import {
+    unitTestBasicFrontmatterParser,
+    unitTestBasicFrontmatterParserEx,
+    unitTestGetAllTagsFromTextEx,
+} from "./unit-test-helper";
 
 export class UnitTestSRFile implements ISRNoteTFile {
     content: string;
@@ -133,6 +137,12 @@ export class UnitTestSRFile implements ISRNoteTFile {
     getFrontmatterValue(key: string): string | null {
         const value = unitTestBasicFrontmatterParser(this.content).get(key);
         return value?.trim() ? value.trim() : null;
+    }
+
+    getFrontmatterValues(key: string): string[] {
+        return (unitTestBasicFrontmatterParserEx(this.content).get(key) ?? [])
+            .map((v) => v.trim())
+            .filter((v) => v.length > 0);
     }
 
     getAllTagsFromCache(): string[] {

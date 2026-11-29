@@ -40,15 +40,31 @@ export class TopicPath {
         return result;
     }
 
-    // The deck given by the note's deck property (settings.deckProperty), e.g.
+    // The decks given by the note's deck property (settings.deckProperty), e.g.
     //      deck: Math/Complex Analysis/Polar Representation
+    // or a list, to put the note's cards into several decks:
+    //      deck:
+    //        - Quant/Trading/Math & Statistics
+    //        - Finance/Trading/Technical Indicators
     // Each "/" starts a subdeck; there is no depth limit.
-    static getTopicPathFromDeckProperty(noteFile: ISRFile, settings: SRSettings): TopicPath {
+    static getTopicPathsFromDeckProperty(noteFile: ISRFile, settings: SRSettings): TopicPath[] {
         const propertyName: string = settings.deckProperty?.trim();
-        if (!propertyName) return TopicPath.emptyPath;
-        const value: string | null = noteFile.getFrontmatterValue(propertyName);
-        if (!value) return TopicPath.emptyPath;
-        return TopicPath.getTopicPathFromDeckPath(value);
+        if (!propertyName) return [];
+        const result: TopicPath[] = [];
+        for (const value of noteFile.getFrontmatterValues(propertyName)) {
+            const topicPath = TopicPath.getTopicPathFromDeckPath(value);
+            if (
+                topicPath.hasPath &&
+                !result.some((t) => t.formatAsTag() === topicPath.formatAsTag())
+            )
+                result.push(topicPath);
+        }
+        return result;
+    }
+
+    // The first deck of the note's deck property, or an empty path if it has none
+    static getTopicPathFromDeckProperty(noteFile: ISRFile, settings: SRSettings): TopicPath {
+        return this.getTopicPathsFromDeckProperty(noteFile, settings)[0] ?? TopicPath.emptyPath;
     }
 
     static getTopicPathFromDeckPath(deckPath: string): TopicPath {

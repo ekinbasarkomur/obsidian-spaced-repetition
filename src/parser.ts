@@ -251,6 +251,25 @@ export function parse(text: string, options: ParserOptions): ParsedQuestionInfo[
             }
             cardText += "\n" + codeBlockClose;
             i++;
+        } else if (/^(?:\s*>)+\s*(?:```|~~~)/.test(currentLine)) {
+            // Codeblocks inside blockquotes and callouts: skip them, so that e.g. "std::vector"
+            // in a code example isn't picked up as a single line card
+            const quotePrefix = currentLine.match(/^(?:\s*>)+\s*/)[0];
+            const codeBlockClose = currentLine.slice(quotePrefix.length).match(/^(`+|~+)/)[0];
+            while (
+                i + 1 < lines.length &&
+                lines[i + 1].startsWith(quotePrefix.trimEnd()) &&
+                !lines[i + 1]
+                    .replace(/^(?:\s*>)+\s*/, "")
+                    .startsWith(codeBlockClose)
+            ) {
+                i++;
+                cardText += "\n" + lines[i];
+            }
+            if (i + 1 < lines.length && lines[i + 1].startsWith(quotePrefix.trimEnd())) {
+                i++;
+                cardText += "\n" + lines[i];
+            }
         } else if (cardType === null && clozecrafter.isClozeNote(currentLine)) {
             // Pick up cloze cards
             cardType = CardType.Cloze;
